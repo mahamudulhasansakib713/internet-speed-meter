@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ইন্টারনেট স্পিড টেস্ট - ফ্রি অনলাইন Speed Test (ডাউনলোড, আপলোড, পিং)</title>
+<meta name="description" content="বিনামূল্যে অনলাইন ইন্টারনেট স্পিড টেস্ট। আপনার ওয়াইফাই বা মোবাইল ডেটার ডাউনলোড স্পিড, আপলোড স্পিড এবং পিং (ms) লাইভ চেক করুন, কোনো অ্যাপ ইনস্টল ছাড়াই।">
+<meta name="keywords" content="speed test, ইন্টারনেট স্পিড টেস্ট, স্পিড টেস্ট বাংলা, wifi speed test, internet speed test bangla, ping test, download speed, upload speed">
+<meta name="author" content="Speed Test BD">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://your-username.github.io/your-repo/">
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://your-username.github.io/your-repo/">
+<meta property="og:title" content="ইন্টারনেট স্পিড টেস্ট - ফ্রি অনলাইন Speed Test">
+<meta property="og:description" content="আপনার ইন্টারনেটের ডাউনলোড, আপলোড স্পিড এবং পিং (ms) কয়েক সেকেন্ডে লাইভ চেক করুন।">
+<meta property="og:locale" content="bn_BD">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ইন্টারনেট স্পিড টেস্ট - ফ্রি অনলাইন Speed Test">
+<meta name="twitter:description" content="আপনার ইন্টারনেটের ডাউনলোড, আপলোড স্পিড এবং পিং (ms) কয়েক সেকেন্ডে লাইভ চেক করুন।">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "ইন্টারনেট স্পিড টেস্ট",
+  "url": "https://your-username.github.io/your-repo/",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BDT" },
+  "description": "বিনামূল্যে অনলাইন ইন্টারনেট স্পিড টেস্ট টুল - ডাউনলোড, আপলোড ও পিং লাইভ পরিমাপ করে।"
+}
+</script>
+<style>
+  :root{
+    --bg: #0a0e1a;
+    --panel: #10182b;
+    --panel-2: #141d33;
+    --grid: #1e2a44;
+    --cyan: #35e6c9;
+    --cyan-dim: rgba(53,230,201,0.18);
+    --amber: #ff9f5a;
+    --amber-dim: rgba(255,159,90,0.18);
+    --text: #e8edf4;
+    --muted: #7c8aa3;
+    --danger: #ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: radial-gradient(ellipse at 50% -10%, #131c33 0%, #0a0e1a 55%);
+    color: var(--text);
+    font-family: 'Hind Siliguri', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  .wrap{
+    min-height:100%;
+    display:flex; flex-direction:column; align-items:center;
+    padding: 40px 20px 60px;
+  }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px; letter-spacing:0.25em; text-transform:uppercase;
+    color: var(--cyan); opacity:0.85; margin-bottom:10px;
+  }
+  h1{
+    font-size: clamp(24px, 4vw, 34px);
+    font-weight:700; margin: 0 0 6px; text-align:center;
+  }
+  .sub{
+    color:var(--muted); font-size:14px; margin-bottom: 36px; text-align:center;
+  }
+
+  /* ---- Radar Gauge ---- */
+  .gauge-shell{
+    position:relative;
+    width: min(340px, 78vw);
+    height: min(340px, 78vw);
+    margin-bottom: 18px;
+  }
+  .gauge-shell svg{ width:100%; height:100%; display:block; overflow:visible; }
+
+  .sweep{
+    transform-origin: 170px 170px;
+    animation: spin 3.2s linear infinite;
+  }
+  .sweep.paused{ animation-play-state: paused; }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .center-readout{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; pointer-events:none;
+  }
+  .phase-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:0.18em; text-transform:uppercase;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  .value{
+    font-family:'JetBrains Mono', monospace;
+    font-size: clamp(38px, 9vw, 52px);
+    font-weight:700; line-height:1;
+    color: var(--text);
+    text-shadow: 0 0 24px rgba(53,230,201,0.35);
+  }
+  .value.amber{ text-shadow: 0 0 24px rgba(255,159,90,0.35); }
+  .unit{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px; color:var(--muted); margin-top:4px; letter-spacing:0.08em;
+  }
+
+  .needle{
+    transform-origin: 170px 170px;
+    transition: transform 0.35s cubic-bezier(.4,1.4,.6,1);
+  }
+
+  /* ---- Controls ---- */
+  .start-btn{
+    appearance:none; border:none; cursor:pointer;
+    background: linear-gradient(135deg, var(--cyan), #23b39c);
+    color:#04211c; font-weight:700; font-size:15px;
+    font-family:'Hind Siliguri', sans-serif;
+    padding: 14px 38px; border-radius: 999px;
+    box-shadow: 0 0 0 1px rgba(53,230,201,0.3), 0 8px 24px rgba(53,230,201,0.15);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+    margin-top: 6px;
+  }
+  .start-btn:hover{ transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(53,230,201,0.5), 0 10px 30px rgba(53,230,201,0.25); }
+  .start-btn:active{ transform: translateY(0px) scale(0.98); }
+  .start-btn:disabled{ opacity:0.5; cursor:default; transform:none; box-shadow:none; }
+  .start-btn:focus-visible{ outline:2px solid var(--cyan); outline-offset:3px; }
+
+  /* ---- Stat rows ---- */
+  .stats{
+    width: min(520px, 92vw);
+    display:grid; grid-template-columns: repeat(3, 1fr);
+    gap:12px; margin-top: 36px;
+  }
+  .stat{
+    background: var(--panel);
+    border: 1px solid var(--grid);
+    border-radius: 14px;
+    padding: 16px 14px;
+    text-align:center;
+  }
+  .stat .k{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:8px;
+  }
+  .stat .v{
+    font-family:'JetBrains Mono', monospace;
+    font-size: clamp(18px, 3.4vw, 22px); font-weight:600;
+  }
+  .stat .u{ font-size:11px; color:var(--muted); margin-left:3px; font-weight:400; }
+  .stat.down .v{ color: var(--cyan); }
+  .stat.up .v{ color: var(--amber); }
+
+  .error-box{
+    width: min(520px, 92vw);
+    margin-top: 22px;
+    background: rgba(255,107,107,0.08);
+    border: 1px solid rgba(255,107,107,0.3);
+    color:#ffb3b3;
+    padding: 14px 16px; border-radius:12px;
+    font-size:13px; line-height:1.6;
+    display:none;
+  }
+  .error-box.show{ display:block; }
+
+  .footer-note{
+    margin-top: 30px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align:center;
+    max-width: 480px;
+    line-height:1.7;
+  }
+  .footer-note .mono{ color:#9fb0c9; }
+
+  .seo-content{
+    width: min(640px, 92vw);
+    margin-top: 44px;
+    padding-top: 32px;
+    border-top: 1px solid var(--grid);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.85;
+  }
+  .seo-content h2{
+    font-size: 19px; color: var(--text); margin: 0 0 12px;
+  }
+  .seo-content h3{
+    font-size: 15px; color: var(--text); margin: 24px 0 8px;
+  }
+  .seo-content strong{ color: var(--text); font-weight:600; }
+
+  @media (prefers-reduced-motion: reduce){
+    .sweep{ animation:none; }
+    .needle{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="eyebrow">নেটওয়ার্ক ডায়াগনস্টিক</div>
+  <h1>ইন্টারনেট স্পিড টেস্ট</h1>
+  <div class="sub">আপনার ডাউনলোড, আপলোড ও পিং লাইভ পরীক্ষা করুন</div>
+
+  <div class="gauge-shell">
+    <svg viewBox="0 0 340 340">
+      <defs>
+        <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#35e6c9" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#35e6c9" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#35e6c9" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#35e6c9" stop-opacity="0.55"/>
+        </linearGradient>
+      </defs>
+
+      <!-- outer rings -->
+      <circle cx="170" cy="170" r="150" fill="url(#glow)" />
+      <circle cx="170" cy="170" r="150" fill="none" stroke="#1e2a44" stroke-width="1.5"/>
+      <circle cx="170" cy="170" r="118" fill="none" stroke="#1e2a44" stroke-width="1"/>
+      <circle cx="170" cy="170" r="86" fill="none" stroke="#1e2a44" stroke-width="1"/>
+
+      <!-- tick marks -->
+      <g id="ticks" stroke="#2a3a5c" stroke-width="2"></g>
+
+      <!-- radar sweep (rotates continuously while idle/testing) -->
+      <g class="sweep" id="sweepGroup">
+        <path d="M 170 170 L 170 20 A 150 150 0 0 1 240 45 Z" fill="url(#sweepGrad)"/>
+      </g>
+
+      <!-- needle -->
+      <g class="needle" id="needleGroup">
+        <line x1="170" y1="170" x2="170" y2="55" stroke="#35e6c9" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="170" cy="170" r="7" fill="#35e6c9"/>
+        <circle cx="170" cy="170" r="3" fill="#0a0e1a"/>
+      </g>
+    </svg>
+
+    <div class="center-readout">
+      <div class="phase-label" id="phaseLabel">প্রস্তুত</div>
+      <div class="value" id="mainValue">০.০০</div>
+      <div class="unit" id="mainUnit">Mbps</div>
+    </div>
+  </div>
+
+  <button class="start-btn" id="startBtn">স্পিড টেস্ট শুরু করুন</button>
+
+  <div class="stats">
+    <div class="stat down">
+      <div class="k">ডাউনলোড</div>
+      <div class="v" id="downVal">--<span class="u">Mbps</span></div>
+    </div>
+    <div class="stat up">
+      <div class="k">আপলোড</div>
+      <div class="v" id="upVal">--<span class="u">Mbps</span></div>
+    </div>
+    <div class="stat">
+      <div class="k">পিং</div>
+      <div class="v" id="pingVal">--<span class="u">ms</span></div>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="footer-note">
+    এই টেস্ট আপনার ব্রাউজার থেকে সরাসরি <span class="mono">speed.cloudflare.com</span> এর সাথে ডেটা আদান-প্রদান করে বাস্তব গতি পরিমাপ করে। ফলাফল আপনার নেটওয়ার্ক, ডিভাইস ও দূরত্বের উপর নির্ভর করে সামান্য পরিবর্তিত হতে পারে।
+  </div>
+
+  <section class="seo-content">
+    <h2>ফ্রি অনলাইন ইন্টারনেট স্পিড টেস্ট</h2>
+    <p>এই টুলটি দিয়ে আপনি কোনো অ্যাপ ইনস্টল না করেই সরাসরি ব্রাউজার থেকে আপনার ওয়াইফাই বা মোবাইল ডেটার <strong>ডাউনলোড স্পিড</strong>, <strong>আপলোড স্পিড</strong> এবং <strong>পিং (ms)</strong> লাইভ চেক করতে পারবেন। "স্পিড টেস্ট শুরু করুন" বাটনে চাপ দিলে টেস্ট স্বয়ংক্রিয়ভাবে শুরু হয়ে যাবে এবং কয়েক সেকেন্ডের মধ্যেই ফলাফল দেখাবে।</p>
+
+    <h3>কীভাবে কাজ করে</h3>
+    <p>টেস্টটি তিনটি ধাপে চলে: প্রথমে সার্ভারের সাথে যোগাযোগের বিলম্ব বা পিং (মিলিসেকেন্ড / ms) মাপা হয়, এরপর একটি ছোট ফাইল ডাউনলোড করে ডাউনলোড স্পিড এবং সবশেষে ডেটা আপলোড করে আপলোড স্পিড হিসাব করা হয়। সব ফলাফল Mbps এককে দেখানো হয়, পিং দেখানো হয় ms এককে।</p>
+
+    <h3>প্রায়শই জিজ্ঞাসিত প্রশ্ন</h3>
+    <p><strong>ভালো ইন্টারনেট স্পিড কত হওয়া উচিত?</strong> সাধারণ ব্রাউজিং ও ভিডিও কলের জন্য ১০-২৫ Mbps যথেষ্ট, HD/4K স্ট্রিমিং বা একাধিক ডিভাইসের জন্য ৫০ Mbps বা তার বেশি ভালো।</p>
+    <p><strong>পিং কম হওয়া কেন জরুরি?</strong> কম পিং (ms) মানে সার্ভারের সাথে দ্রুত যোগাযোগ, যা অনলাইন গেমিং ও ভিডিও কলের জন্য গুরুত্বপূর্ণ। সাধারণত ৫০ ms এর নিচে পিং ভালো ধরা হয়।</p>
+    <p><strong>ডাউনলোড ও আপলোড স্পিডে পার্থক্য কী?</strong> ডাউনলোড স্পিড বলে দেয় আপনি কত দ্রুত ইন্টারনেট থেকে ডেটা নিতে পারছেন (যেমন ভিডিও দেখা), আর আপলোড স্পিড বলে দেয় কত দ্রুত ডেটা পাঠাতে পারছেন (যেমন ফাইল শেয়ার বা লাইভ স্ট্রিম)।</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  const startBtn = document.getElementById('startBtn');
+  const phaseLabel = document.getElementById('phaseLabel');
+  const mainValue = document.getElementById('mainValue');
+  const downVal = document.getElementById('downVal');
+  const upVal = document.getElementById('upVal');
+  const pingVal = document.getElementById('pingVal');
+  const mainUnit = document.getElementById('mainUnit');
+  const needleGroup = document.getElementById('needleGroup');
+  const sweepGroup = document.getElementById('sweepGroup');
+  const errorBox = document.getElementById('errorBox');
+  const CX = 170, CY = 170;
+  const START_ANGLE = -120, END_ANGLE = 120; // degrees, 0 = up
+
+  // ticks
+  const ticksG = document.getElementById('ticks');
+  for(let i=0;i<=8;i++){
+    const ang = START_ANGLE + (END_ANGLE-START_ANGLE) * (i/8);
+    const rad = (ang-90) * Math.PI/180;
+    const r1 = 150, r2 = i%2===0 ? 138 : 144;
+    const x1 = CX + r1*Math.cos(rad), y1 = CY + r1*Math.sin(rad);
+    const x2 = CX + r2*Math.cos(rad), y2 = CY + r2*Math.sin(rad);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    ticksG.appendChild(line);
+  }
+
+  function setNeedle(fraction, color){
+    const f = Math.max(0, Math.min(1, fraction));
+    const ang = START_ANGLE + (END_ANGLE-START_ANGLE)*f;
+    needleGroup.style.transform = `rotate(${ang}deg)`;
+    needleGroup.querySelectorAll('line, circle').forEach(el=>{
+      if(el.tagName==='line') el.setAttribute('stroke', color);
+      if(el.tagName==='circle' && el.getAttribute('r')==='7') el.setAttribute('fill', color);
+    });
+  }
+
+  function niceMax(v){
+    if(v <= 25) return 25;
+    if(v <= 50) return 50;
+    if(v <= 100) return 100;
+    if(v <= 250) return 250;
+    if(v <= 500) return 500;
+    return 1000;
+  }
+
+  function showError(msg){
+    errorBox.textContent = msg;
+    errorBox.classList.add('show');
+  }
+  function clearError(){
+    errorBox.classList.remove('show');
+    errorBox.textContent = '';
+  }
+
+  function updateReadout(labelBn, val, colorClass, unit){
+    phaseLabel.textContent = labelBn;
+    mainValue.textContent = val;
+    mainValue.className = 'value' + (colorClass==='amber' ? ' amber' : '');
+    if(unit) mainUnit.textContent = unit;
+  }
+
+  // ---- Ping test ----
+  async function runPing(rounds=6){
+    const samples = [];
+    for(let i=0;i<rounds;i++){
+      const url = 'https://speed.cloudflare.com/__down?bytes=0&cachebust=' + Math.random();
+      const t0 = performance.now();
+      await fetch(url, { cache: 'no-store', mode: 'cors' });
+      const t1 = performance.now();
+      samples.push(t1-t0);
+      const disp = Math.round(t1-t0);
+      updateReadout('পিং পরীক্ষা হচ্ছে', disp, null, 'ms');
+      pingVal.innerHTML = disp + '<span class="u">ms</span>';
+      setNeedle(Math.min(disp/200,1), '#35e6c9');
+    }
+    samples.sort((a,b)=>a-b);
+    const min = samples[0];
+    let jitterSum = 0;
+    for(let i=1;i<samples.length;i++) jitterSum += Math.abs(samples[i]-samples[i-1]);
+    const jitter = jitterSum / (samples.length-1);
+    return { ping: Math.round(min), jitter: Math.round(jitter) };
+  }
+
+  // ---- Download test ----
+  function runDownload(sizeBytes=45*1024*1024, durationCapMs=9000){
+    return new Promise((resolve, reject)=>{
+      const url = 'https://speed.cloudflare.com/__down?bytes=' + sizeBytes + '&cachebust=' + Math.random();
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.responseType = 'arraybuffer';
+      const t0 = performance.now();
+      let lastLoaded = 0, lastT = t0;
+      let peakMbps = 0;
+
+      xhr.onprogress = (e)=>{
+        const now = performance.now();
+        const dtInstant = (now - lastT)/1000;
+        if(dtInstant > 0.15){
+          const dBytes = e.loaded - lastLoaded;
+          const instMbps = (dBytes*8)/dtInstant/1e6;
+          lastLoaded = e.loaded; lastT = now;
+          const elapsed = (now - t0)/1000;
+          const avgMbps = (e.loaded*8)/elapsed/1e6;
+          peakMbps = Math.max(peakMbps, instMbps);
+          const shown = avgMbps;
+          updateReadout('ডাউনলোড হচ্ছে', shown.toFixed(2), null, 'Mbps');
+          downVal.innerHTML = shown.toFixed(2) + '<span class="u">Mbps</span>';
+          const max = niceMax(Math.max(shown, 10));
+          setNeedle(shown/max, '#35e6c9');
+        }
+        if(now - t0 > durationCapMs){
+          xhr.abort();
+        }
+      };
+      xhr.onload = ()=>{
+        const t1 = performance.now();
+        const elapsed = (t1-t0)/1000;
+        const mbps = (xhr.response ? xhr.response.byteLength : sizeBytes)*8/elapsed/1e6;
+        resolve(mbps);
+      };
+      xhr.onabort = ()=>{
+        const t1 = performance.now();
+        const elapsed = (t1-t0)/1000;
+        const mbps = (lastLoaded*8)/elapsed/1e6;
+        resolve(mbps > 0 ? mbps : peakMbps);
+      };
+      xhr.onerror = ()=> reject(new Error('download-failed'));
+      xhr.send();
+    });
+  }
+
+  // ---- Upload test ----
+  function makeRandomBlob(sizeBytes){
+    const chunkSize = 1024*1024;
+    const chunks = [];
+    let remaining = sizeBytes;
+    while(remaining > 0){
+      const s = Math.min(chunkSize, remaining);
+      const arr = new Uint8Array(s);
+      crypto.getRandomValues(arr.subarray(0, Math.min(s, 65536)));
+      chunks.push(arr);
+      remaining -= s;
+    }
+    return new Blob(chunks);
+  }
+
+  function runUpload(sizeBytes=15*1024*1024, durationCapMs=9000){
+    return new Promise((resolve, reject)=>{
+      const blob = makeRandomBlob(sizeBytes);
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', 'https://speed.cloudflare.com/__up', true);
+      const t0 = performance.now();
+      let lastLoaded = 0, lastT = t0, peakMbps = 0;
+
+      xhr.upload.onprogress = (e)=>{
+        const now = performance.now();
+        const dtInstant = (now-lastT)/1000;
+        if(dtInstant > 0.15){
+          lastLoaded = e.loaded; lastT = now;
+          const elapsed = (now-t0)/1000;
+          const avgMbps = (e.loaded*8)/elapsed/1e6;
+          peakMbps = Math.max(peakMbps, avgMbps);
+          updateReadout('আপলোড হচ্ছে', avgMbps.toFixed(2), 'amber', 'Mbps');
+          upVal.innerHTML = avgMbps.toFixed(2) + '<span class="u">Mbps</span>';
+          const max = niceMax(Math.max(avgMbps, 10));
+          setNeedle(avgMbps/max, '#ff9f5a');
+        }
+        if(now - t0 > durationCapMs){
+          xhr.abort();
+        }
+      };
+      xhr.onload = ()=>{
+        const t1 = performance.now();
+        const elapsed = (t1-t0)/1000;
+        const mbps = (sizeBytes*8)/elapsed/1e6;
+        resolve(mbps);
+      };
+      xhr.onabort = ()=>{
+        const t1 = performance.now();
+        const elapsed = (t1-t0)/1000;
+        const mbps = (lastLoaded*8)/elapsed/1e6;
+        resolve(mbps > 0 ? mbps : peakMbps);
+      };
+      xhr.onerror = ()=> reject(new Error('upload-failed'));
+      xhr.send(blob);
+    });
+  }
+
+  async function runFullTest(){
+    clearError();
+    startBtn.disabled = true;
+    startBtn.textContent = 'পরীক্ষা চলছে…';
+    downVal.innerHTML = '--<span class="u">Mbps</span>';
+    upVal.innerHTML = '--<span class="u">Mbps</span>';
+    pingVal.innerHTML = '--<span class="u">ms</span>';
+    sweepGroup.classList.remove('paused');
+
+    try{
+      updateReadout('পিং পরীক্ষা হচ্ছে', '০', null, 'ms');
+      const { ping, jitter } = await runPing();
+      pingVal.innerHTML = ping + '<span class="u">ms</span>';
+
+      updateReadout('ডাউনলোড পরীক্ষা হচ্ছে', '০.০০', null, 'Mbps');
+      const downMbps = await runDownload();
+      downVal.innerHTML = downMbps.toFixed(2) + '<span class="u">Mbps</span>';
+
+      updateReadout('আপলোড পরীক্ষা হচ্ছে', '০.০০', 'amber', 'Mbps');
+      const upMbps = await runUpload();
+      upVal.innerHTML = upMbps.toFixed(2) + '<span class="u">Mbps</span>';
+
+      updateReadout('সম্পন্ন', downMbps.toFixed(2), null, 'Mbps');
+      setNeedle(downMbps/niceMax(downMbps), '#35e6c9');
+    }catch(err){
+      showError('টেস্ট সম্পন্ন করা যায়নি। আপনার নেটওয়ার্ক সংযোগ বা ব্রাউজার সেটিংস (কোনো VPN/ব্লকার) পরীক্ষা করে আবার চেষ্টা করুন।');
+      updateReadout('ত্রুটি', '--', null, 'Mbps');
+    }finally{
+      startBtn.disabled = false;
+      startBtn.textContent = 'আবার টেস্ট করুন';
+      sweepGroup.classList.add('paused');
+    }
+  }
+
+  startBtn.addEventListener('click', runFullTest);
+})();
+</script>
+</body>
+</html>
