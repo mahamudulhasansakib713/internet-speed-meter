@@ -505,3 +505,312 @@
     ctx.shadowBlur = 14;
     ctx.arc(lastX, lastY, 3.4, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  function renderActive(){
+    ctx.clearRect(0, 0, cw, ch);
+    drawGrid();
+    const norm = trace.map(v => v / phaseMax);
+    drawTrace(norm, phaseColor, true);
+  }
+
+  function idleLoop(){
+    idleT += reducedMotion ? 0 : 0.035;
+    ctx.clearRect(0, 0, cw, ch);
+    drawGrid();
+    const pts = [];
+    for(let i = 0; i < CAPACITY; i++){
+      const amp = reducedMotion ? 0 : 0.06;
+      pts.push(0.5 + Math.sin(idleT + i * 0.22) * amp);
+    }
+    drawTrace(pts, 'rgba(127,141,171,0.55)', false);
+    if(!reducedMotion){
+      idleRAF = requestAnimationFrame(idleLoop);
+    }
+  }
+
+  function stopIdle(){
+    if(idleRAF){ cancelAnimationFrame(idleRAF); idleRAF = null; }
+  }
+  function startIdle(){
+    stopIdle();
+    if(reducedMotion){ idleLoop(); }
+    else { idleRAF = requestAnimationFrame(idleLoop); }
+  }
+
+  function resetTrace(color, startMax){
+    trace = [];
+    phaseColor = color;
+    phaseMax = startMax;
+  }
+  function pushSample(v){
+    phaseMax = Math.max(phaseMax, v);
+    trace.push(v);
+    if(trace.length > CAPACITY) trace.shift();
+    renderActive();
+  }
+
+  /* ================= UI helpers ================= */
+  function setLiveState(active, label){
+    liveBadge.classList.toggle('active', active);
+    liveText.textContent = label;
+  }
+  function setLegendActive(which){
+    [legDown, legUp, legPing].forEach(el => el.classList.remove('on'));
+    if(which === 'down') legDown.classList.add('on');
+    if(which === 'up') legUp.classList.add('on');
+    if(which === 'ping') legPing.classList.add('on');
+  }
+
+  function niceMax(v){
+    if(v <= 25) return 25;
+    if(v <= 50) return 50;
+    if(v <= 100) return 100;
+    if(v <= 250) return 250;
+    if(v <= 500) return 500;
+    return 1000;
+  }
+  function nicePingMax(v){
+    if(v <= 50) return 50;
+    if(v <= 100) return 100;
+    if(v <= 200) return 200;
+    return 400;
+  }
+
+  function downloadHint(mbps){
+    if(mbps < 10) return 'Good for browsing & email';
+    if(mbps < 25) return 'Good for HD streaming';
+    if(mbps < 100) return 'Great for 4K & multiple devices';
+    return 'Excellent — heavy multi-device use';
+  }
+  function uploadHint(mbps){
+    if(mbps < 3) return 'Basic messaging & email';
+    if(mbps < 10) return 'Good for video calls';
+    return 'Great for streaming & large uploads';
+  }
+  function pingHintText(ms){
+    if(ms < 20) return 'Excellent — ready for gaming';
+    if(ms < 50) return 'Good for calls & gaming';
+    if(ms < 100) return 'Fair — occasional lag';
+    return 'High — may affect real-time apps';
+  }
+
+  function showError(msg){
+    errorBox.textContent = msg;
+    errorBox.classList.add('show');
+  }
+  function clearError(){
+    errorBox.classList.remove('show');
+    errorBox.textContent = '';
+  }
+
+  function updateReadout(label, val, colorClass, unit){
+    phaseLabel.textContent = label;
+    mainValue.textContent = val;
+    mainValue.className = 'value mono' + (colorClass ? ' ' + colorClass : '');
+    if(unit) mainUnit.textContent = unit;
+  }
+
+  /* ================= Ping test ================= */
+  async function runPing(rounds = 6){
+    resetTrace(COLORS.ping, 50);
+    setLegendActive('ping');
+    const samples = [];
+    for(let i = 0; i < rounds; i++){
+      const url = 'https://speed.cloudflare.com/__down?bytes=0&cachebust=' + Math.random();
+      const t0 = performance.now();
+      await fetch(url, { cache: 'no-store', mode: 'cors' });
+      const t1 = performance.now();
+      samples.push(t1 - t0);
+      const disp = Math.round(t1 - t0);
+      updateReadout('Testing Ping', disp, 'violet', 'ms');
+      pingVal.innerHTML = disp + '<span class="u">ms</span>';
+      phaseMax = nicePingMax(Math.max(phaseMax, disp));
+      pushSample(disp);
+    }
+    samples.sort((a, b) => a - b);
+    const min = samples[0];
+    let jitterSum = 0;
+    for(let i = 1; i < samples.length; i++) jitterSum += Math.abs(samples[i] - samples[i - 1]);
+    const jitter = jitterSum / (samples.length - 1);
+    return { ping: Math.round(min), jitter: Math.round(jitter) };
+  }
+
+  /* ================= Download test ================= */
+  function runDownload(sizeBytes = 100 * 1024 * 1024, durationCapMs = 16000){
+    resetTrace(COLORS.down, 10);
+    setLegendActive('down');
+    return new Promise((resolve, reject) => {
+      const url = 'https://speed.cloudflare.com/__down?bytes=' + sizeBytes + '&cachebust=' + Math.random();
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.responseType = 'arraybuffer';
+      const t0 = performance.now();
+      let lastLoaded = 0, lastT = t0, peakMbps = 0;
+
+      xhr.onprogress = (e) => {
+        const now = performance.now();
+        const dtInstant = (now - lastT) / 1000;
+        if(dtInstant > 0.15){
+          lastLoaded = e.loaded; lastT = now;
+          const elapsed = (now - t0) / 1000;
+          const avgMbps = (e.loaded * 8) / elapsed / 1e6;
+          peakMbps = Math.max(peakMbps, avgMbps);
+          updateReadout('Testing Download', avgMbps.toFixed(2), null, 'Mbps');
+          downVal.innerHTML = avgMbps.toFixed(2) + '<span class="u">Mbps</span>';
+          phaseMax = niceMax(Math.max(phaseMax, avgMbps));
+          pushSample(avgMbps);
+        }
+        if(now - t0 > durationCapMs){
+          xhr.abort();
+        }
+      };
+      xhr.onload = () => {
+        const t1 = performance.now();
+        const elapsed = (t1 - t0) / 1000;
+        const mbps = (xhr.response ? xhr.response.byteLength : sizeBytes) * 8 / elapsed / 1e6;
+        resolve(mbps);
+      };
+      xhr.onabort = () => {
+        const t1 = performance.now();
+        const elapsed = (t1 - t0) / 1000;
+        const mbps = (lastLoaded * 8) / elapsed / 1e6;
+        resolve(mbps > 0 ? mbps : peakMbps);
+      };
+      xhr.onerror = () => reject(new Error('download-failed'));
+      xhr.send();
+    });
+  }
+
+  /* ================= Upload test ================= */
+  function makeRandomBlob(sizeBytes){
+    const chunkSize = 1024 * 1024;
+    const chunks = [];
+    let remaining = sizeBytes;
+    while(remaining > 0){
+      const s = Math.min(chunkSize, remaining);
+      const arr = new Uint8Array(s);
+      crypto.getRandomValues(arr.subarray(0, Math.min(s, 65536)));
+      chunks.push(arr);
+      remaining -= s;
+    }
+    return new Blob(chunks);
+  }
+
+  function runUpload(sizeBytes = 40 * 1024 * 1024, durationCapMs = 14000){
+    resetTrace(COLORS.up, 10);
+    setLegendActive('up');
+    return new Promise((resolve, reject) => {
+      const blob = makeRandomBlob(sizeBytes);
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', 'https://speed.cloudflare.com/__up', true);
+      const t0 = performance.now();
+      let lastLoaded = 0, lastT = t0, peakMbps = 0;
+
+      xhr.upload.onprogress = (e) => {
+        const now = performance.now();
+        const dtInstant = (now - lastT) / 1000;
+        if(dtInstant > 0.15){
+          lastLoaded = e.loaded; lastT = now;
+          const elapsed = (now - t0) / 1000;
+          const avgMbps = (e.loaded * 8) / elapsed / 1e6;
+          peakMbps = Math.max(peakMbps, avgMbps);
+          updateReadout('Testing Upload', avgMbps.toFixed(2), 'amber', 'Mbps');
+          upVal.innerHTML = avgMbps.toFixed(2) + '<span class="u">Mbps</span>';
+          phaseMax = niceMax(Math.max(phaseMax, avgMbps));
+          pushSample(avgMbps);
+        }
+        if(now - t0 > durationCapMs){
+          xhr.abort();
+        }
+      };
+      xhr.onload = () => {
+        const t1 = performance.now();
+        const elapsed = (t1 - t0) / 1000;
+        const mbps = (sizeBytes * 8) / elapsed / 1e6;
+        resolve(mbps);
+      };
+      xhr.onabort = () => {
+        const t1 = performance.now();
+        const elapsed = (t1 - t0) / 1000;
+        const mbps = (lastLoaded * 8) / elapsed / 1e6;
+        resolve(mbps > 0 ? mbps : peakMbps);
+      };
+      xhr.onerror = () => reject(new Error('upload-failed'));
+      xhr.send(blob);
+    });
+  }
+
+  async function logResult(ping, jitter, downMbps, upMbps){
+    if(!sbClient) return; // logging not configured yet
+    try{
+      let ip = null;
+      try{
+        const ipRes = await fetch('https://api.ipify.org?format=json');
+        const ipData = await ipRes.json();
+        ip = ipData.ip;
+      }catch(e){ /* ignore, ip stays null */ }
+
+      await sbClient.from('speed_tests').insert({
+        ip: ip,
+        user_agent: navigator.userAgent,
+        ping_ms: ping,
+        jitter_ms: jitter,
+        download_mbps: Math.round(downMbps * 100) / 100,
+        upload_mbps: Math.round(upMbps * 100) / 100
+      });
+    }catch(e){
+      console.warn('Result logging failed:', e);
+    }
+  }
+
+  async function runFullTest(){
+    clearError();
+    startBtn.disabled = true;
+    startBtn.textContent = 'Testing…';
+    setLiveState(true, 'Testing');
+    stopIdle();
+
+    downVal.innerHTML = '--<span class="u">Mbps</span>';
+    upVal.innerHTML = '--<span class="u">Mbps</span>';
+    pingVal.innerHTML = '--<span class="u">ms</span>';
+    downHint.textContent = ''; upHint.textContent = ''; pingHint.textContent = '';
+
+    try{
+      updateReadout('Testing Ping', '0', 'violet', 'ms');
+      const { ping, jitter } = await runPing();
+      pingVal.innerHTML = ping + '<span class="u">ms</span>';
+      pingHint.textContent = pingHintText(ping);
+
+      updateReadout('Testing Download', '0.00', null, 'Mbps');
+      const downMbps = await runDownload();
+      downVal.innerHTML = downMbps.toFixed(2) + '<span class="u">Mbps</span>';
+      downHint.textContent = downloadHint(downMbps);
+
+      updateReadout('Testing Upload', '0.00', 'amber', 'Mbps');
+      const upMbps = await runUpload();
+      upVal.innerHTML = upMbps.toFixed(2) + '<span class="u">Mbps</span>';
+      upHint.textContent = uploadHint(upMbps);
+
+      updateReadout('Complete', upMbps.toFixed(2), 'amber', 'Mbps');
+      logResult(ping, jitter, downMbps, upMbps);
+    }catch(err){
+      showError('The test could not be completed. Please check your network connection or browser settings (VPN/ad-blocker) and try again.');
+      updateReadout('Error', '--', null, 'Mbps');
+    }finally{
+      startBtn.disabled = false;
+      startBtn.textContent = 'Test Again';
+      setLiveState(false, 'Idle');
+      setLegendActive(null);
+      startIdle();
+    }
+  }
+
+  fitCanvas();
+  startIdle();
+  startBtn.addEventListener('click', runFullTest);
+})();
+</script>
+</body>
+</html>
